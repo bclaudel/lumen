@@ -11,6 +11,7 @@ Singleton {
 
     property int batteryLevel: 0
     property bool connected: false
+    property bool monitoring: false
     readonly property var devices: [
         {
             "batteryAvailable": root.connected,
@@ -37,12 +38,10 @@ Singleton {
         batteryLevel = 0;
     }
 
-    Component.onCompleted: refresh()
-
     Timer {
         interval: 5000
         repeat: true
-        running: true
+        running: root.monitoring
 
         onTriggered: root.refresh()
     }

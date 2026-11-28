@@ -12,6 +12,7 @@ TopBarPopup {
     id: root
 
     onVisibleChanged: {
+        GamepadService.monitoring = visible;
         LactService.monitoring = visible;
         MouseService.monitoring = visible;
         if (visible) {
