@@ -22,6 +22,8 @@ PanelWindow {
     readonly property int baseControlCenterHeight: 578 + 68 + Theme.spacingM
     readonly property int controlCenterHeight: baseControlCenterHeight + audioDeviceExpansionHeight
                                                + (screenshotOptionsOpen ? screenshotOptionsHeight
+                                                                          + Theme.spacingM : 0) + (
+                                                   recordingOptionsOpen ? recordingOptionsHeight
                                                                           + Theme.spacingM : 0)
     property int controlCenterWidth: 420
     readonly property int maximumControlCenterHeight: baseControlCenterHeight + Theme.spacingM
@@ -29,6 +31,8 @@ PanelWindow {
     readonly property int transitionDuration: 160
     property bool isOpen: false
     property int openGeneration: 0
+    property int recordingOptionsHeight: 0
+    property bool recordingOptionsOpen: false
     readonly property var screenshotModes: [
         {
             mode: "screen",
@@ -116,6 +120,7 @@ PanelWindow {
             BrightnessService.refreshCurrentValue();
         } else {
             audioDeviceSelectorOpen = false;
+            recordingOptionsOpen = false;
             screenshotOptionsOpen = false;
         }
     }
@@ -309,34 +314,45 @@ PanelWindow {
 
                             onOpenRequested: {
                                 root.audioDeviceSelectorOpen = false;
+                                root.recordingOptionsOpen = false;
                                 root.screenshotOptionsOpen = !root.screenshotOptionsOpen;
                             }
                             onToggleRequested: root.takeScreenshot()
                         }
 
-                        ControlActionCard {
+                        ControlCard {
                             Layout.fillHeight: true
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            active: ScreenRecordingService.recording
+                            actionAccessibleName: ScreenRecordingService.recording
+                                                  ? "Stop recording" : "Start recording"
+                            actionEnabled: available && !ScreenRecordingService.stopping && (
+                                               !ScreenRecordingService.active
+                                               || ScreenRecordingService.recording)
+                            active: ScreenRecordingService.recording || root.recordingOptionsOpen
                             available: ScreenRecordingService.available
-                            enabled: available && !ScreenRecordingService.stopping && (
-                                         !ScreenRecordingService.active
-                                         || ScreenRecordingService.recording)
-                            highlightIcon: active
+                            expanded: root.recordingOptionsOpen
                             iconName: ScreenRecordingService.recording ? "stop_circle" : "videocam"
                             implicitHeight: 68
+                            singleLineSubtitle: true
                             subtitle: {
                                 if (ScreenRecordingService.stopping)
                                     return "Saving…";
                                 if (ScreenRecordingService.recording)
                                     return "Stop recording";
-                                return ScreenRecordingService.active ? "Starting…" :
-                                                                       "Start recording";
+                                if (ScreenRecordingService.active)
+                                    return "Starting…";
+                                const fps = ScreenRecordingService.frameRate + " fps";
+                                return ScreenRecordingService.audioEnabled ? fps : fps + " · Muted";
                             }
-                            title: "Record Screen"
+                            title: "Recording"
 
-                            onClicked: {
+                            onOpenRequested: {
+                                root.audioDeviceSelectorOpen = false;
+                                root.screenshotOptionsOpen = false;
+                                root.recordingOptionsOpen = !root.recordingOptionsOpen;
+                            }
+                            onToggleRequested: {
                                 root.closeControlCenter();
                                 if (ScreenRecordingService.recording)
                                     ScreenRecordingService.stop();
@@ -345,6 +361,18 @@ PanelWindow {
                                                                  root.transitionDuration);
                             }
                         }
+                    }
+
+                    RecordingOptions {
+                        id: recordingOptions
+
+                        Layout.fillWidth: true
+                        enabled: !ScreenRecordingService.active
+                        visible: root.recordingOptionsOpen
+                    }
+
+                    Binding {
+                        root.recordingOptionsHeight: recordingOptions.implicitHeight
                     }
 
                     ControlCenterSurface {
@@ -462,6 +490,7 @@ PanelWindow {
                         selectingInput: root.selectingInput
 
                         onSelectionRequested: input => {
+                            root.recordingOptionsOpen = false;
                             root.screenshotOptionsOpen = false;
                             if (root.audioDeviceSelectorOpen && root.selectingInput === input) {
                                 root.audioDeviceSelectorOpen = false;
@@ -488,6 +517,8 @@ PanelWindow {
                     root.audioDeviceSelectorOpen = false;
                 else if (root.screenshotOptionsOpen)
                     root.screenshotOptionsOpen = false;
+                else if (root.recordingOptionsOpen)
+                    root.recordingOptionsOpen = false;
                 else
                     root.closeControlCenter();
             }

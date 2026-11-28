@@ -12,7 +12,6 @@ Controls.AbstractButton {
 
     property bool active: false
     property bool available: true
-    property bool highlightIcon: available
     property string iconName: ""
     property string subtitle: ""
     property string title: ""
@@ -48,12 +47,12 @@ Controls.AbstractButton {
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredHeight: Theme.controlCenterButtonSize
             Layout.preferredWidth: Theme.controlCenterButtonSize
-            color: root.highlightIcon ? Theme.primary : Theme.withAlpha(Theme.surfaceText, 0.12)
+            color: root.available ? Theme.primary : Theme.withAlpha(Theme.surfaceText, 0.12)
             radius: width / 2
 
             MaterialIcon {
                 anchors.centerIn: parent
-                color: root.highlightIcon ? Theme.primaryText : Theme.surfaceText
+                color: root.available ? Theme.primaryText : Theme.surfaceText
                 name: root.iconName
                 size: Theme.iconSize
             }

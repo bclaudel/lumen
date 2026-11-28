@@ -17,19 +17,35 @@ Singleton {
                 + "/Screen Recordings";
     }
     readonly property bool active: startDelay.running || prepareDirectory.running
-                                   || recorder.running || verifyRecording.running || stopping
+                                   || audioSourceCheck.running || recorder.running
+                                   || verifyRecording.running || stopping
     readonly property bool recording: !!recorder.processId
+    readonly property string audioSource: "pipeweaver_audience_mix"
+    readonly property string audioSourceLabel: "PipeWeaver Audience Mix"
+    property bool audioEnabled: false
+    property int frameRate: 30
     property bool stopping: false
-    property string outputName: ""
     property string outputPath: ""
 
     function start(output, delay) {
         if (!available || active || !output)
             return;
+        if (audioEnabled && !StandardPaths.findExecutable("pactl").toString()) {
+            notify("Recording failed",
+                   "Audio recording requires pactl to check the capture source.");
+            return;
+        }
 
-        outputName = output;
         const stamp = Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss-zzz");
         outputPath = directory + "/Recording-" + stamp + ".mp4";
+
+        const command = ["wf-recorder", "--output", output, "--file", outputPath, "--framerate",
+                         frameRate.toString(), "--codec", "libx264", "--pixel-format", "yuv420p",
+                         "-p", "preset=veryfast"];
+        if (audioEnabled)
+            command.push("--audio-backend=pulse", "--audio=" + audioSource, "--audio-codec=aac");
+        recorder.command = command;
+
         startDelay.interval = delay;
         startDelay.restart();
     }
@@ -50,7 +66,27 @@ Singleton {
     Timer {
         id: startDelay
 
-        onTriggered: prepareDirectory.running = true
+        onTriggered: {
+            if (root.audioEnabled)
+                audioSourceCheck.running = true;
+            else
+                prepareDirectory.running = true;
+        }
+    }
+
+    Process {
+        id: audioSourceCheck
+
+        command: ["pactl", "get-source-mute", root.audioSource]
+
+        // qmllint disable signal-handler-parameters
+        onExited: exitCode => {
+            if (exitCode === 0)
+                prepareDirectory.running = true;
+            else
+                root.notify("Recording failed", root.audioSourceLabel + " audio is unavailable.");
+        }
+        // qmllint enable signal-handler-parameters
     }
 
     Process {
@@ -72,10 +108,6 @@ Singleton {
         id: recorder
 
         property string capturedError: ""
-
-        command: ["wf-recorder", "--output", root.outputName, "--file", root.outputPath,
-            "--framerate", "30", "--codec", "libx264", "--pixel-format", "yuv420p", "-p",
-            "preset=veryfast"]
 
         onStarted: capturedError = ""
 

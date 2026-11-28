@@ -8,10 +8,12 @@ ControlCenterSurface {
     id: root
 
     property string actionAccessibleName: iconName
+    property bool actionEnabled: available
     property bool active: false
     property bool available: true
     property bool expanded: false
     property string iconName: ""
+    property bool singleLineSubtitle: false
     property string subtitle: ""
     property string title: ""
 
@@ -34,7 +36,7 @@ ControlCenterSurface {
             accessibleName: root.actionAccessibleName
             backgroundColor: root.active ? Theme.primary : Theme.withAlpha(Theme.surfaceText, 0.12)
             buttonSize: Theme.controlCenterButtonSize
-            enabled: root.available
+            enabled: root.actionEnabled
             iconColor: root.active ? Theme.primaryText : Theme.surfaceText
             iconName: root.iconName
             iconSize: Theme.iconSize
@@ -50,7 +52,7 @@ ControlCenterSurface {
                 anchors.left: parent.left
                 anchors.leftMargin: Theme.spacingS
                 anchors.right: chevron.left
-                anchors.rightMargin: Theme.spacingXS
+                anchors.rightMargin: root.singleLineSubtitle ? 0 : Theme.spacingXS
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
@@ -67,6 +69,7 @@ ControlCenterSurface {
                     font.pixelSize: Theme.fontSizeSmall
                     text: root.available ? root.subtitle : "Unavailable"
                     width: parent.width
+                    wrapMode: root.singleLineSubtitle ? Text.NoWrap : Text.WordWrap
                 }
             }
 
@@ -74,7 +77,7 @@ ControlCenterSurface {
                 id: chevron
 
                 anchors.right: parent.right
-                anchors.rightMargin: Theme.spacingXS
+                anchors.rightMargin: root.singleLineSubtitle ? 0 : Theme.spacingXS
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.surfaceTextMedium
                 name: root.expanded ? "expand_more" : "chevron_right"
