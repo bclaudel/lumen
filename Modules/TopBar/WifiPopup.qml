@@ -242,16 +242,32 @@ TopBarPopup {
                             echoMode: TextInput.Password
                             iconName: "key"
                             placeholderText: "Password"
+                            revealToggle: true
                             topPadding: Theme.spacingS
 
                             onVisibleChanged: {
                                 if (visible)
                                     Qt.callLater(() => forceActiveFocus());
+                                else
+                                    revealed = false;
                             }
                             onAccepted: {
                                 if (text !== "")
                                     NetworkService.connectNetwork(otherNetworkDelegate.modelData,
                                                                   text);
+                            }
+
+                            // Start the next attempt from an empty field; otherwise new input is
+                            // appended to the masked text of the rejected password.
+                            Connections {
+                                function onConnectionFinished(ssid, success, error) {
+                                    if (success || ssid !== otherNetworkDelegate.modelData.ssid)
+                                        return;
+                                    passwordField.text = "";
+                                    passwordField.forceActiveFocus();
+                                }
+
+                                target: NetworkService
                             }
                         }
 

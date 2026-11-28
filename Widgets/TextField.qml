@@ -7,7 +7,10 @@ Rectangle {
     id: root
 
     property alias text: textInput.text
-    property alias echoMode: textInput.echoMode
+    property int echoMode: TextInput.Normal
+    // Shows a button that switches a password field between masked and plain text.
+    property bool revealToggle: false
+    property bool revealed: false
     property string iconName: ""
     property int iconSize: Theme.iconSize
     property color iconColor: Theme.surfaceVariantText
@@ -25,7 +28,9 @@ Rectangle {
     property real topPadding: Theme.spacingM
     property real bottomPadding: Theme.spacingM
     readonly property real leftPadding: Theme.spacingM + (iconName ? iconSize + Theme.spacingM : 0)
-    readonly property real rightPadding: Theme.spacingM
+    readonly property real rightPadding: Theme.spacingM + (revealButton.visible
+                                                           ? revealButton.width + Theme.spacingXS :
+                                                             0)
 
     signal textEdited
     signal accepted
@@ -72,7 +77,26 @@ Rectangle {
         verticalAlignment: TextInput.AlignVCenter
         font.pixelSize: Theme.fontSizeMedium
         color: Theme.surfaceText
+        echoMode: root.revealed ? TextInput.Normal : root.echoMode
         onAccepted: root.accepted()
         onTextEdited: root.textEdited()
+    }
+
+    IconButton {
+        id: revealButton
+
+        accessibleName: root.revealed ? "Hide password" : "Show password"
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.spacingXS
+        anchors.verticalCenter: parent.verticalCenter
+        buttonSize: 28
+        focusPolicy: Qt.NoFocus
+        iconColor: Theme.surfaceVariantText
+        // The icon shows the current state: an open eye while the text is visible.
+        iconName: root.revealed ? "visibility" : "visibility_off"
+        iconSize: Theme.iconSizeSmall
+        visible: root.revealToggle
+
+        onClicked: root.revealed = !root.revealed
     }
 }

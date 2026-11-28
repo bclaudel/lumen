@@ -82,8 +82,9 @@ Singleton {
         if (!network?.ssid || network.enterprise || connectionProcess.running)
             return;
 
-        const command = network.secured ? ["nmcli", "--ask", "device", "wifi", "connect", network.ssid] :
-                                          ["nmcli", "device", "wifi", "connect", network.ssid];
+        const command = network.secured ? ["sh", Quickshell.shellPath("Scripts/wifi-connect.sh"),
+                                           network.ssid] : ["nmcli", "device", "wifi", "connect",
+                                                            network.ssid];
         startConnection(command, network.ssid, network.secured ? password : "");
     }
 
@@ -313,12 +314,34 @@ Singleton {
     function startConnection(command, ssid, password) {
         connectionError = "";
         connectionProcess.capturedError = "";
+        connectionProcess.keyRejected = false;
+        connectionProcess.passwordAttempt = password !== "";
         connectingSsid = ssid;
         lastOperationSsid = ssid;
         pendingPassword = password;
         connectionProcess.command = command;
         connectionProcess.stdinEnabled = password !== "";
         connectionProcess.running = true;
+    }
+
+    // NetworkManager reports a rejected key as config -> need-auth with reason
+    // supplicant-disconnect. nmcli's secret agent then hands back the same key, so the
+    // attempt would retry until nmcli times out; stop it so the error shows at once.
+    function detectRejectedKey(line) {
+        if (!connectionProcess.running || !connectionProcess.passwordAttempt
+                || connectionProcess.keyRejected)
+            return;
+
+        const match = line.match(
+                  /\.Device\.StateChanged \(uint32 (\d+), uint32 (\d+), uint32 (\d+)\)/);
+        const needAuth = 60;
+        const config = 50;
+        const supplicantDisconnect = 8;
+        if (match && Number(match[1]) === needAuth && Number(match[2]) === config && Number(
+                    match[3]) === supplicantDisconnect) {
+            connectionProcess.keyRejected = true;
+            connectionProcess.signal(15);
+        }
     }
 
     Component.onCompleted: {
@@ -390,6 +413,7 @@ Singleton {
             splitMarker: "\n"
 
             onRead: line => {
+                root.detectRejectedKey(line);
                 if (line.includes("StateChanged") || line.includes("PrimaryConnectionChanged")
                         || line.includes("WirelessEnabled") || line.includes("ActiveConnection")
                         || line.includes("AccessPoint")) {
@@ -586,6 +610,8 @@ Singleton {
         id: connectionProcess
 
         property string capturedError: ""
+        property bool keyRejected: false
+        property bool passwordAttempt: false
 
         running: false
 
@@ -597,14 +623,18 @@ Singleton {
             if (root.pendingPassword !== "") {
                 write(root.pendingPassword + "\n");
                 root.pendingPassword = "";
+                // Close stdin so a repeated password prompt fails instead of waiting for input.
+                stdinEnabled = false;
             }
         }
 
         // qmllint disable signal-handler-parameters
         onExited: exitCode => {
             const ssid = root.connectingSsid;
-            const success = exitCode === 0;
-            root.connectionError = success ? "" : root.formatError(capturedError);
+            const success = exitCode === 0 && !keyRejected;
+            root.connectionError = keyRejected ? "Incorrect password" : success ? "" :
+                                                                                  root.formatError(
+                                                                                      capturedError);
             root.connectingSsid = "";
             root.connectionFinished(ssid, success, root.connectionError);
             if (success)
