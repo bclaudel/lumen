@@ -66,6 +66,8 @@ Item {
     }
 
     onSearchQueryChanged: {
+        // A new query starts from the best match rather than the previous position.
+        selectedIndex = 0;
         if (debounceSearch) {
             searchDebounceTimer.restart();
         } else {
