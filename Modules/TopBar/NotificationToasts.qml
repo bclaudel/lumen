@@ -21,6 +21,12 @@ PanelWindow {
     screen: ScreenService.resolveScreen(NotificationService.toastScreen)
     visible: NotificationService.toasts.length > 0 && !suppressed
 
+    // Hiding the window does not report the hover ending, so resume expiry here.
+    onVisibleChanged: {
+        if (!visible)
+            NotificationService.endToastHover();
+    }
+
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.margins.right: SettingsData.hyprlandGapsOut

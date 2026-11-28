@@ -49,7 +49,7 @@ Singleton {
         }
         if (!notification.lastGeneration) {
             toastScreen = ScreenService.resolveScreen(ScreenService.focusedScreen);
-            toastIds = [entry.id].concat(toastIds.filter(id => id !== entry.id)).slice(0, 3);
+            setToastIds([entry.id].concat(toastIds.filter(id => id !== entry.id)).slice(0, 3));
         }
         notification.closed.connect(reason => root.closed(entry.id, notification));
     }
@@ -60,21 +60,21 @@ Singleton {
             return;
         entry.active = null;
         history = history.slice();
-        toastIds = toastIds.filter(item => item !== id);
+        setToastIds(toastIds.filter(item => item !== id));
     }
 
     function dismiss(id) {
         const entry = history.find(item => item.id === id);
+        setToastIds(toastIds.filter(item => item !== id));
         history = history.filter(item => item.id !== id);
-        toastIds = toastIds.filter(item => item !== id);
         if (entry?.active)
             entry.active.dismiss();
     }
 
     function clearAll() {
         const active = history.map(entry => entry.active).filter(Boolean);
+        setToastIds([]);
         history = [];
-        toastIds = [];
         for (const notification of active)
             notification.dismiss();
     }
@@ -95,9 +95,22 @@ Singleton {
     }
 
     function hideToasts() {
-        for (const entry of toasts)
-            entry.hoveredAt = 0;
-        toastIds = [];
+        setToastIds([]);
+    }
+
+    // A toast removed while hovered never reports the hover ending, which would
+    // leave its expiry paused for good, so end the hover for every removed toast.
+    function setToastIds(ids) {
+        for (const id of toastIds) {
+            if (!ids.includes(id))
+                setHovered(id, false);
+        }
+        toastIds = ids;
+    }
+
+    function endToastHover() {
+        for (const id of toastIds)
+            setHovered(id, false);
     }
 
     function setHovered(id, hovered) {
@@ -131,7 +144,7 @@ Singleton {
             const now = Date.now();
             for (const entry of root.history) {
                 if (entry.expiresAt && !entry.hoveredAt && now >= entry.expiresAt) {
-                    root.toastIds = root.toastIds.filter(id => id !== entry.id);
+                    root.setToastIds(root.toastIds.filter(id => id !== entry.id));
                     if (entry.active)
                         entry.active.expire();
                 }
