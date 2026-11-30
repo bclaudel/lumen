@@ -412,9 +412,10 @@ Singleton {
     Process {
         id: cpuPowerMonitor
 
-        // -n prevents authentication prompts from a background shell service.
-        command: ["env", "LC_ALL=C", "sudo", "-n", "/usr/bin/turbostat", "--quiet", "--Summary",
-            "--show", "PkgWatt,Bzy_MHz", "--interval", (root.sampleIntervalMs / 1000).toString()]
+        // Detach from Hyprland's terminal before sudo can allocate a pseudo-terminal.
+        command: ["setsid", "env", "LC_ALL=C", "sudo", "-n", "/usr/bin/turbostat", "--quiet",
+            "--Summary", "--show", "PkgWatt,Bzy_MHz", "--interval", (root.sampleIntervalMs
+                                                                     / 1000).toString()]
         running: true
 
         stdout: SplitParser {
