@@ -325,7 +325,8 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             actionAccessibleName: ScreenRecordingService.recording
-                                                  ? "Stop recording" : "Start recording"
+                                                  ? "Stop recording" : "Start recording ("
+                                                    + subtitle + ")"
                             actionEnabled: available && !ScreenRecordingService.stopping && (
                                                !ScreenRecordingService.active
                                                || ScreenRecordingService.recording)
@@ -342,8 +343,8 @@ PanelWindow {
                                     return "Stop recording";
                                 if (ScreenRecordingService.active)
                                     return "Starting…";
-                                const fps = ScreenRecordingService.frameRate + " fps";
-                                return ScreenRecordingService.audioEnabled ? fps : fps + " · Muted";
+                                return ScreenRecordingService.frameRate + " fps · "
+                                        + ScreenRecordingService.audioSourceLabel;
                             }
                             title: "Recording"
 
