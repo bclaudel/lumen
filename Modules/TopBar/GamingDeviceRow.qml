@@ -11,18 +11,20 @@ Rectangle {
 
     required property var device
     property bool refreshEnabled: false
-    property string statusText: device.connected ? device.batteryAvailable ? "Connected · "
-                                                                             + device.batteryLevel
-                                                                             + "%" : "Connected" :
-                                                                             "Disconnected"
+    property string statusText: device.connected ? (device.batteryAvailable ? "Connected · "
+                                                                              + device.batteryLevel
+                                                                              + "%" : "Connected")
+                                                   + (device.charging ? " · Charging" : "") :
+                                                   "Disconnected"
 
     signal refreshRequested
 
-    Accessible.description: device.connected ? device.batteryAvailable ? "Connected, "
-                                                                         + device.batteryLevel
-                                                                         + "% battery" :
-                                                                         "Connected" :
-                                                                         "Disconnected"
+    Accessible.description: device.connected ? (device.batteryAvailable ? "Connected, "
+                                                                          + device.batteryLevel
+                                                                          + "% battery" :
+                                                                          "Connected") + (
+                                                   device.charging ? ", charging" : "") :
+                                               "Disconnected"
     Accessible.name: device.name
     border.color: device.connected ? Theme.primary : "transparent"
     border.width: device.connected ? 1 : 0

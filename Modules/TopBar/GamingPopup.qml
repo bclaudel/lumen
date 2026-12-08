@@ -64,6 +64,9 @@ TopBarPopup {
 
                     Layout.fillWidth: true
                     device: modelData
+                    refreshEnabled: !GamepadService.busy
+
+                    onRefreshRequested: GamepadService.refresh()
                 }
             }
 
